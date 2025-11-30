@@ -1,0 +1,202 @@
+---
+title: "Assignment 1: Data Wrangling Memo"
+author: "Mary Fetter"
+format: 
+  pdf:
+    documentclass: article
+    fontsize: 11pt
+    margin-left: 1in
+    margin-right: 1in
+    margin-top: 1in
+    margin-bottom: 1in
+editor: visual
+---
+
+# Assignment 1: The Research "Mise en Place"
+
+## Conceptual Focus
+
+This assignment covers **Chapter 12: Data Wrangling**. As your slides note, this is the "mise en place" of research. Raw client data is messy. Our "Garbage in, garbage out" motto means we must create a clean, reliable, and reproducible workflow *before* any analysis can begin. Your R script is your "precise, shareable, and repeatable recipe" that ensures your work is transparent and accurate.
+
+------------------------------------------------------------------------
+
+# Data Prep Memo
+
+**To:** Alex Chen (Director of Insights)
+
+**From:** Mary Fetter
+
+**Subject:** Data Prep Memo for 2025 Digital Landscape Brief
+
+In this analysis, we first set up the R environment by loading the `tidyverse` package, which provides essential tools for data wrangling, visualization, and importing CSV files. We then imported the dataset `ATP_W144_excerpt.csv`, which contains survey responses from our sample. Using `read_csv()`, we loaded the raw data into R as `w144_raw` and confirmed its structure with `glimpse()`. This setup ensures that the dataset is ready for subsequent transformations and analyses, and that the working directory points to the correct folder containing the CSV file.
+
+Next, we performed several transformations to create variables suitable for analysis. Binary variables were created for social media platform use (`uses_facebook`, `uses_instagram`, `uses_tiktok`, and `uses_x`) using `if_else()`, which recodes the survey responses so that 1 indicates platform use and 0 indicates non-use or refusal. These binary indicators were then summed to create `platform_count`, a composite variable representing the total number of platforms each respondent uses. For political affiliation, we combined the two survey measures (`f_party_final` and `f_partyln_final`) using `case_when()` to create `party_simple`, a simplified categorical variable with three levels: Republican, Democrat, or Independent/Other.
+
+Finally, we created a composite index score, `fb_purpose_score`, by summing seven binary indicators that reflect different purposes for using Facebook. Each indicator is coded as 1 if the respondent engages in that activity and 0 otherwise, allowing us to measure the total number of Facebook purposes per respondent. After all transformations, the cleaned and wrangled dataset, `w144_wrangled`, was saved as an `.RData` file to preserve variable types and structure, making it ready for further analysis. Together, these steps ensure that the data are consistent, interpretable, and suitable for the descriptive and inferential analyses outlined in the study.
+
+\newpage
+
+# Appendix: R Code and Commentary
+
+This appendix contains all R code used to import, clean, and transform the raw `ATP_W144_excerpt.csv` file into the analysis-ready `w144_wrangled.RData` file.
+
+## 1. Setup
+
+In this setup chunk, we load the **`tidyverse`** package, which is a collection of R packages designed for data science tasks. It includes tools for importing data (`readr`), data manipulation (`dplyr`), and visualization (`ggplot2`), among others. Loading `tidyverse` ensures we have all the necessary functions to clean, transform, and explore our dataset efficiently throughout the analysis.
+
+```{r}
+#| label: "chunk-setup"
+#| echo: true
+#| message: false
+#| warning: false
+
+library(tidyverse)
+```
+
+```{r}
+getwd()
+```
+
+```{r}
+setwd("/Users/mfetter/Desktop/MC 501 Data Wrangling")
+```
+
+```{r}
+library(tidyverse)
+
+w144_raw <- read_csv("ATP_W144_excerpt.csv")
+
+glimpse(w144_raw)
+```
+
+## 2. Importing
+
+In this chunk, we use the **`read_csv()`** function from the `readr` package (part of `tidyverse`) to load the survey dataset `ATP_W144_excerpt.csv` into R as a data frame called `w144_raw`. This CSV file comes from the original study data provided for this assignment and contains respondents’ answers to questions about social media use, political affiliation, and Facebook usage purposes. After importing, we use `glimpse()` to quickly inspect the structure of the dataset, view the variable names, and ensure that the data loaded correctly.
+
+```{r}
+#| label: "chunk-import"
+#| echo: true
+
+library(tidyverse)
+
+# Since the CSV is in the same folder as your R project, use this path:
+w144_raw <- read_csv("ATP_W144_excerpt.csv")
+
+# Check the dataset
+glimpse(w144_raw)
+```
+
+## 3. Transforming: Binary Platform Use
+
+In this chunk, we create binary variables for respondents’ use of social media platforms: Facebook, Instagram, TikTok, and X (formerly Twitter). The original survey codes 1 = Yes, 2 = No, and 99 = Refused. For analysis purposes, it is more useful to have these as 0/1 indicators, where 1 represents platform use and 0 represents non-use or refusal. We accomplish this using the `if_else()` function from `dplyr`, which checks a condition for each row: if the respondent indicated “Yes” (1), the function returns 1; otherwise, it returns 0. This recoding standardizes the data and makes it easy to create composite measures, such as counting the number of platforms each respondent uses.
+
+```{r}
+#| label: "chunk-transform-binary"
+#| echo: true
+
+w144_wrangled <- w144_raw %>%
+  mutate(
+    # Facebook: 1 = Yes, 0 = No/Refused
+    uses_facebook = if_else(smuse_a_w144 == 1, 1, 0),
+    
+    # Instagram
+    uses_instagram = if_else(smuse_c_w144 == 1, 1, 0),
+    
+    # TikTok
+    uses_tiktok = if_else(smuse_d_w144 == 1, 1, 0),
+    
+    # X (formerly Twitter)
+    uses_x = if_else(smuse_i_w144 == 1, 1, 0)
+  )
+```
+
+## 4. Transforming: Composite Scale (platform_count)
+
+In this chunk, we create the variable `platform_count`, which represents the total number of social media platforms each respondent uses. Since the previous step recoded platform use as binary variables (1 = uses, 0 = does not use), we can take advantage of R’s “trick” of adding binary values together. In R, adding 1s and 0s simply counts the number of 1s, so summing `uses_facebook`, `uses_instagram`, `uses_tiktok`, and `uses_x` produces a single numeric scale ranging from 0 (uses none) to 4 (uses all platforms). This type of mathematical transformation efficiently combines multiple indicators into a composite measure, which can then be used for descriptive analysis or further modeling.
+
+```{r}
+#| label: "chunk-transform-platform-count"
+#| echo: true
+
+w144_wrangled <- w144_wrangled %>%
+  mutate(
+    # Count how many platforms each respondent uses
+    platform_count = uses_facebook + uses_instagram + uses_tiktok + uses_x
+  )
+```
+
+```{r}
+table(w144_wrangled$platform_count)
+```
+
+## 5. Transforming: Categorical (party_simple)
+
+In this chunk, we create the variable `party_simple`, which simplifies respondents’ political affiliation into three categories: Republican, Democrat, or Independent/Other. The dataset contains two related measures—`f_party_final` and `f_partyln_final`—that may capture slightly different aspects of party identification. To ensure we capture a respondent’s affiliation accurately, we combine these two variables using the `case_when()` function. The logic works as follows: if either variable indicates Republican (code 1), the respondent is classified as “Republican”; if either indicates Democrat (code 2), the respondent is classified as “Democrat”; if `f_party_final` is 3 or 4, the respondent is classified as “Independent/Other.” Any responses that do not match these rules are assigned `NA`. This categorical transformationsimplifies the data for analysis and ensures consistency in party coding.
+
+```{r}
+#| label: "chunk-transform-party"
+#| echo: true
+
+w144_wrangled <- w144_wrangled %>%
+  mutate(
+    party_simple = case_when(
+      # Republican: f_party_final OR f_partyln_final is 1
+      f_party_final == 1 | f_partyln_final == 1 ~ "Republican",
+      
+      # Democrat: f_party_final OR f_partyln_final is 2
+      f_party_final == 2 | f_partyln_final == 2 ~ "Democrat",
+      
+      # Independent/Other: f_party_final is 3 or 4
+      f_party_final %in% c(3, 4) ~ "Independent/Other",
+      
+      # Everything else becomes NA
+      TRUE ~ NA_character_
+    )
+  )
+```
+
+```{r}
+table(w144_wrangled$party_simple, useNA = "ifany")
+```
+
+## 6. Transforming: Index Score (fb_purpose_score)
+
+In this chunk, we create `fb_purpose_score`, a composite index that captures the total number of reasons each respondent uses Facebook. Each individual variable (`fbwhy_a_w144` through `fbwhy_g_w144`) represents a specific Facebook purpose and is coded 1 for “Yes” and other values (2, 99, etc.) for “No” or “Refused.” Using `(fbwhy_?_w144 == 1)` converts these responses into binary indicators, where `TRUE` is treated as 1 and `FALSE` as 0. By summing all seven indicators, we generate a single numeric score ranging from 0 to 7. This composite index score condenses multiple measures into one meaningful variable, allowing us to quantify the breadth of Facebook use for each respondent efficiently.
+
+```{r}
+#| label: "chunk-transform-fb-score"
+#| echo: true
+
+w144_wrangled <- w144_wrangled %>%
+  mutate(
+    fb_purpose_score = 
+      (fbwhy_a_w144 == 1) + 
+      (fbwhy_b_w144 == 1) + 
+      (fbwhy_c_w144 == 1) + 
+      (fbwhy_d_w144 == 1) + 
+      (fbwhy_e_w144 == 1) + 
+      (fbwhy_f_w144 == 1) + 
+      (fbwhy_g_w144 == 1)
+  )
+```
+
+```{r}
+table(w144_wrangled$fb_purpose_score)
+```
+
+## 7. Exporting
+
+In this final chunk, we save the cleaned and transformed dataset as an `.RData` file using the `save()` function. Saving as `.RData` preserves the structure of the data frame, including variable types, factor levels, and any attributes, which may be lost or altered if exported as a CSV. This ensures that all the newly created variables—such as `platform_count`, `fb_purpose_score`, and `party_simple`—retain their correct formats for future analysis in R, making it easier to load the dataset back into R without additional wrangling.
+
+```{r}
+#| label: "chunk-export"
+#| echo: true
+
+# Save the final wrangled data
+save(w144_wrangled, file = "w144_wrangled.RData") # Try save(object, file = "filename.RData")
+```
+
+```{r}
+# Save the final wrangled dataset as an .RData file
+save(w144_wrangled, file = "w144_wrangled.RData")
+```
